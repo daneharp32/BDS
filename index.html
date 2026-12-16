@@ -12,7 +12,7 @@ const mat=(c,r=.6,m=.1)=>new T.MeshStandardMaterial({color:c,roughness:r,metalne
 function terrain(x,z){return .11*Math.sin(x*.2)+.2*Math.sin(z*.4+x*.1)+.085*Math.sin(z*1.2+x*.22)+.038*Math.sin(x*2.15+z*.7)+.09*Math.exp(-((x-2.1)**2)/2)*Math.sin(z*1.8)}
 const groundGeo=new T.PlaneGeometry(220,220,180,180);groundGeo.rotateX(-Math.PI/2);let gp=groundGeo.attributes.position;for(let i=0;i<gp.count;i++)gp.setY(i,terrain(gp.getX(i),gp.getZ(i)));groundGeo.computeVertexNormals();const ground=new T.Mesh(groundGeo,sand);ground.receiveShadow=true;scene.add(ground);
 for(let i=0;i<100;i++)for(const s of [-1,1]){let z=-48+i, x=s*(5.3+.4*Math.sin(i*.5));let p=new T.Mesh(new T.CylinderGeometry(.035,.06,.42,6),i%8===0?red:dark);p.position.set(x,terrain(x,z)+.21,z);p.castShadow=true;scene.add(p)}
-const car=new T.Group();scene.add(car);const body=new T.Group();car.add(body);
+const car=new T.Group();scene.add(car);const body=new T.Group();car.add(body);body.position.y=.25;
 function box(parent,size,material,pos,rot=[0,0,0]){let o=new T.Mesh(new T.BoxGeometry(...size),material);o.position.set(...pos);o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function bar(parent,a,b,r,material){let A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),material);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.castShadow=true;parent.add(o);return o}
 function poseBar(o,a,b){let A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());o.scale.y=d.length()/o.geometry.parameters.height}

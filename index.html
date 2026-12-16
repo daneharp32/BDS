@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BDS | Baja Suspension Lab</title><style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:#11130f;color:#e9e8dc;overflow:hidden}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;padding:22px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(180deg,#10120fa8,transparent 22%,transparent 70%,#10120fbe)}header{display:flex;justify-content:space-between;align-items:flex-start}.brand{font-size:12px;letter-spacing:.18em;color:#d4a64f;font-weight:800}.brand b{font-size:24px;display:block;letter-spacing:.07em;color:#f5f1e6;margin-top:3px}.tag{font-size:11px;color:#acae9f;letter-spacing:.14em;margin-top:6px}.stats{display:flex;gap:20px;text-align:right}.stat small{display:block;color:#92968a;font-size:10px;letter-spacing:.12em}.stat strong{font-size:20px;font-variant-numeric:tabular-nums}.bottom{display:flex;align-items:flex-end;justify-content:space-between}.help{font-size:12px;color:#b4b5a9;line-height:1.8}.help kbd{border:1px solid #66695f;border-radius:4px;padding:3px 7px;color:#f5f1e6}.mode{color:#d4a64f;font-size:11px;letter-spacing:.14em}.hint{font-size:10px;color:#96988d}@media(max-width:600px){#hud{padding:14px}.stats{gap:10px}.stat strong{font-size:16px}.hint{display:none}}
+</style></head><body><div id="hud"><header><div class="brand">BAJA DEVELOPMENT SERIES<b>SUSPENSION LAB</b><div class="tag">LONG-TRAVEL DESERT RUNNER · PROTOTYPE 01</div></div><div class="stats"><div class="stat"><small>SPEED</small><strong id="speed">0</strong><small>KM/H</small></div><div class="stat"><small>TRAVEL</small><strong id="travel">0.0</strong><small>CM</small></div><div class="stat"><small>CHASSIS LOAD</small><strong id="load">1.0</strong><small>G</small></div></div></header><div class="bottom"><div class="help"><kbd>W</kbd> throttle &nbsp; <kbd>S</kbd> reverse &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>SPACE</kbd> brake<br>Mouse drag to orbit · Scroll to zoom · <kbd>R</kbd> reset</div><div style="text-align:right"><div class="mode">INDEPENDENT LONG-TRAVEL SUSPENSION</div><div class="hint">SPRING RATE · DAMPING · WEIGHT TRANSFER · TERRAIN FOLLOWING</div></div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9da99b);scene.fog=new THREE.Fog(0x9da99b,32,115);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4e6db,0x68513a,2));const sun=new THREE.DirectionalLight(0xffedcf,3.2);sun.position.set(-12,24,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const sand=mat(0x9b7951),dark=mat(0x202522,.7),steel=mat(0x77817e,.35,.72),gold=mat(0xd6a13c,.35,.62),rubber=mat(0x171917,.95),rim=mat(0xb6b4a4,.35,.8),glass=mat(0x374b4a,.25,.2);
+function terrain(x,z){return .12*Math.sin(x*.24)+.22*Math.sin(z*.48+x*.12)+.085*Math.sin(z*1.65+x*.31)+.045*Math.sin(x*2.1+z*.8)}
+const groundGeo=new THREE.PlaneGeometry(220,220,180,180);groundGeo.rotateX(-Math.PI/2);const p=groundGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,terrain(x,z))}groundGeo.computeVertexNormals();const ground=new THREE.Mesh(groundGeo,sand);ground.receiveShadow=true;scene.add(ground);
+// track markers and scattered rocks
+for(let i=0;i<90;i++){const z=-45+i*1.2;for(const side of [-1,1]){const x=side*(5.5+Math.sin(i*.62)*.65);const post=new THREE.Mesh(new THREE.CylinderGeometry(.045,.08,.55,6),mat(i%5===0?0xd85736:0x554b38));post.position.set(x,terrain(x,z)+.28,z);post.castShadow=true;scene.add(post)}}
+const car=new THREE.Group();scene.add(car);
+const chassis=new THREE.Group();car.add(chassis);
+const frame=new THREE.Mesh(new THREE.BoxGeometry(1.55,.55,2.7),dark);frame.position.y=.58;frame.castShadow=true;chassis.add(frame);
+const cab=new THREE.Mesh(new THREE.BoxGeometry(1.38,.62,1.05),mat(0xd5a34d,.52));cab.position.set(0,1.08,-.12);cab.castShadow=true;chassis.add(cab);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.42,.28,.84),gold);hood.position.set(0,.94,1.02);hood.castShadow=true;chassis.add(hood);
+const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.25,.38,.055),glass);windshield.position.set(0,1.31,.39);windshield.rotation.x=-.38;chassis.add(windshield);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(1.4,.11,1.05),dark);roof.position.set(0,1.43,-.17);chassis.add(roof);
+// bumpers and cage rails
+for(const z of [-1.48,1.58]){const b=new THREE.Mesh(new THREE.BoxGeometry(1.9,.16,.18),steel);b.position.set(0,.43,z);b.castShadow=true;chassis.add(b)}
+for(const s of [-1,1]){const rail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.7,8),steel);rail.rotation.z=Math.PI/2;rail.position.set(s*.73,.98,-.1);chassis.add(rail)}
+const wheels=[];
+for(const z of [-1.04,1.02])for(const side of [-1,1]){
+ const pivot=new THREE.Group();pivot.position.set(side*.82,.49,z);chassis.add(pivot);
+ const tire=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.28,24,1),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;pivot.add(tire);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,16),rim);hub.rotation.z=Math.PI/2;pivot.add(hub);
+ const hubcap=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.315,12),gold);hubcap.rotation.z=Math.PI/2;pivot.add(hubcap);
+ // Independent arm, upright, coil spring, damper, and upper/lower links are animated from suspension travel.
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.075,.11),steel);arm.position.set(-side*.17,-.24,0);arm.rotation.z=side*.12;pivot.add(arm);
+ const upright=new THREE.Mesh(new THREE.BoxGeometry(.11,.53,.12),dark);upright.position.set(0,-.01,0);pivot.add(upright);
+ const spring=new THREE.Group();spring.position.set(-side*.22,-.12,-.02);pivot.add(spring);
+ const coil=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,7,16),gold);coil.rotation.x=Math.PI/2;spring.add(coil);
+ const shock=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.48,10),steel);shock.position.set(side*.03,-.13,.08);shock.rotation.z=-.26*side;pivot.add(shock);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.27,8),rim);shaft.position.set(side*.03,-.02,.08);shaft.rotation.z=-.26*side;pivot.add(shaft);
+ // Half shafts and chassis mounts
+ const link=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.67,8),steel);link.rotation.z=Math.PI/2;link.position.set(-side*.39,-.27,-.06);pivot.add(link);
+ wheels.push({pivot,tire,spring,shock,shaft,side,z,front:z>0,compression:0,velocity:0});
+}
+const state={x:0,z:0,y:0,v:0,yv:0,yaw:0,yawV:0,pitch:0,roll:0,steer:0};const keys={};onkeydown=e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyR')Object.assign(state,{x:0,z:0,y:0,v:0,yv:0,yaw:0,yawV:0,pitch:0,roll:0})};onkeyup=e=>keys[e.code]=false;
+let orbit=0,zoom=7,drag=null;renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag){orbit+=(e.clientX-drag.x)*.006;drag={x:e.clientX,y:e.clientY}}});renderer.domElement.addEventListener('pointerup',()=>drag=null);onwheel=e=>zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.005,4,12);
+const clamp=THREE.MathUtils.clamp;
+let last=performance.now(),loadG=1;
+function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.033);last=now;
+const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steerInput=(keys.KeyA?1:0)-(keys.KeyD?1:0),brake=keys.Space;
+const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
+const accel=throttle*7.5-(brake?Math.sign(state.v)*13:0)-state.v*(.18+Math.abs(state.v)*.018);
+state.v+=accel*dt;state.v=clamp(state.v,-11,31);
+state.steer=THREE.MathUtils.damp(state.steer,steerInput*.52,5,dt);
+state.yawV+=((state.steer*state.v*.19)-state.yawV*1.8)*dt;state.yaw+=state.yawV*dt;
+state.x+=Math.sin(state.yaw)*state.v*dt;state.z+=Math.cos(state.yaw)*state.v*dt;
+const wheelHeights=wheels.map(w=>terrain(state.x+Math.cos(state.yaw)*w.z+Math.sin(state.yaw)*w.side*.82,state.z-Math.sin(state.yaw)*w.z+Math.cos(state.yaw)*w.side*.82));
+const average=wheelHeights.reduce((a,b)=>a+b,0)/4;const targetY=average+.42;const springRate=42,damping=8.5;
+let totalForce=0,trav=0;
+wheels.forEach((w,i)=>{const h=wheelHeights[i];const suspensionTarget=clamp(.42-(state.y+h),-.32,.38);const springF=suspensionTarget*springRate;const damperF=-w.velocity*damping;const force=springF+damperF;w.velocity+=(force*.006-w.velocity*2.0)*dt;w.compression=THREE.MathUtils.damp(w.compression,suspensionTarget,12,dt);trav+=Math.abs(w.compression);w.pivot.position.y=.49+w.compression;w.pivot.rotation.y=w.front?state.steer:0;w.tire.rotation.x+=state.v*dt/.39;w.spring.position.y=-.12-w.compression*.35;w.shaft.scale.y=1+ w.compression*.65;w.shock.scale.y=1+w.compression*.45;totalForce+=Math.abs(force)});
+const err=targetY-state.y;state.yv+=(err*26-state.yv*8)*dt;state.y+=state.yv*dt;
+const slopeFront=(wheelHeights[0]+wheelHeights[1])/2,slopeRear=(wheelHeights[2]+wheelHeights[3])/2;s
+state.pitch=THREE.MathUtils.damp(state.pitch,clamp((slopeRear-slopeFront)*.2,-.24,.24),4,dt);
+state.roll=THREE.MathUtils.damp(state.roll,clamp(-state.yawV*state.v*.009,-.2,.2),4,dt);
+car.position.set(state.x,state.y,state.z);car.rotation.y=state.yaw;chassis.rotation.x=state.pitch;chassis.rotation.z=state.roll;
+const camTarget=new THREE.Vector3(state.x,state.y+1.1,state.z);const behind=new THREE.Vector3(-Math.sin(state.yaw+orbit)*zoom,zoom*.62,-Math.cos(state.yaw+orbit)*zoom);camera.position.lerp(camTarget.clone().add(behind),1-Math.exp(-3*dt));camera.lookAt(camTarget);
+document.querySelector('#speed').textContent=Math.round(Math.abs(state.v)*3.6);document.querySelector('#travel').textContent=(trav/4*100).toFixed(1);loadG=THREE.MathUtils.damp(loadG,1+clamp(Math.abs(state.yv)*.09,0,2),4,dt);document.querySelector('#load').textContent=loadG.toFixed(1);renderer.render(scene,camera)
+}
+requestAnimationFrame(tick);onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};
+</script></body></html>

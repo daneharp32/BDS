@@ -58,7 +58,7 @@ const average=wheelHeights.reduce((a,b)=>a+b,0)/4;const targetY=average+.42;cons
 let totalForce=0,trav=0;
 wheels.forEach((w,i)=>{const h=wheelHeights[i];const suspensionTarget=clamp(.42-(state.y+h),-.32,.38);const springF=suspensionTarget*springRate;const damperF=-w.velocity*damping;const force=springF+damperF;w.velocity+=(force*.006-w.velocity*2.0)*dt;w.compression=THREE.MathUtils.damp(w.compression,suspensionTarget,12,dt);trav+=Math.abs(w.compression);w.pivot.position.y=.49+w.compression;w.pivot.rotation.y=w.front?state.steer:0;w.tire.rotation.x+=state.v*dt/.39;w.spring.position.y=-.12-w.compression*.35;w.shaft.scale.y=1+ w.compression*.65;w.shock.scale.y=1+w.compression*.45;totalForce+=Math.abs(force)});
 const err=targetY-state.y;state.yv+=(err*26-state.yv*8)*dt;state.y+=state.yv*dt;
-const slopeFront=(wheelHeights[0]+wheelHeights[1])/2,slopeRear=(wheelHeights[2]+wheelHeights[3])/2;s
+const slopeFront=(wheelHeights[2]+wheelHeights[3])/2,slopeRear=(wheelHeights[0]+wheelHeights[1])/2;
 state.pitch=THREE.MathUtils.damp(state.pitch,clamp((slopeRear-slopeFront)*.2,-.24,.24),4,dt);
 state.roll=THREE.MathUtils.damp(state.roll,clamp(-state.yawV*state.v*.009,-.2,.2),4,dt);
 car.position.set(state.x,state.y,state.z);car.rotation.y=state.yaw;chassis.rotation.x=state.pitch;chassis.rotation.z=state.roll;
